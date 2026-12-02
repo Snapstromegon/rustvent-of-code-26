@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::solution::{Solution, SolvedValue};
 
@@ -6,13 +6,13 @@ fn lines_to_sorted_key_counts(input: &str) -> Vec<(usize, usize)> {
     let mut lines: Vec<(usize, usize)> = input
         .lines()
         .filter_map(|line| line.parse::<usize>().ok())
-        .fold(HashMap::new(), |mut acc, x| {
+        .fold(FxHashMap::default(), |mut acc, x| {
             *acc.entry(x).or_insert(0) += 1;
             acc
         })
         .into_iter()
         .collect();
-    lines.sort_by_key(|(_, count)| *count);
+    lines.sort_unstable_by_key(|(_, count)| *count);
     lines
 }
 
