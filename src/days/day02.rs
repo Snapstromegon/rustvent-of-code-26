@@ -29,7 +29,7 @@ impl FromStr for Waypoint {
 }
 
 impl Waypoint {
-    fn loop_index(&self) -> isize {
+    fn loop_index(self) -> isize {
         match self {
             Waypoint::Red => 0,
             Waypoint::Orange => 1,
@@ -39,24 +39,13 @@ impl Waypoint {
             Waypoint::Violet => 5,
         }
     }
-    fn looping_distance_to(&self, other: &Waypoint) -> usize {
+    fn looping_distance_to(self, other: Waypoint) -> usize {
         let distance = other.loop_index() - self.loop_index();
         (match distance {
             0 => 6,
             x if x < 0 => 6 + x,
             x => x,
-        }) as usize
-    }
-    fn from_index(index: usize) -> Option<Waypoint> {
-        match index {
-            0 => Some(Waypoint::Red),
-            1 => Some(Waypoint::Orange),
-            2 => Some(Waypoint::Yellow),
-            3 => Some(Waypoint::Green),
-            4 => Some(Waypoint::Blue),
-            5 => Some(Waypoint::Violet),
-            _ => None,
-        }
+        }).cast_unsigned()
     }
 }
 
@@ -68,36 +57,43 @@ impl Solution for Day {
         let mut last_waypoint = Waypoint::Red;
         for c in input.chars() {
             if let Ok(target_waypoint) = Waypoint::from_str(&c.to_string()) {
-                total_distance += last_waypoint.looping_distance_to(&target_waypoint);
+                total_distance += last_waypoint.looping_distance_to(target_waypoint);
                 last_waypoint = target_waypoint;
             } else {
-                println!("Invalid waypoint: {}", c);
+                println!("Invalid waypoint: {c}");
             }
         }
         Some(total_distance.into())
     }
 
     fn part2(&self, input: &str) -> Option<SolvedValue> {
-        let mut colors = input
+        let colors = input
             .chars()
             .filter_map(|c| Waypoint::from_str(&c.to_string()).ok())
             .fold([0; 6], |mut acc, waypoint| {
-                acc[waypoint.loop_index() as usize] += 1;
+                acc[waypoint.loop_index().cast_unsigned()] += 1;
                 acc
             });
 
-        let mut steps: isize = 0;
+        let mut steps = 0;
         let mut current_waypoint = Waypoint::Red;
-        for target in [Waypoint::Red, Waypoint::Violet, Waypoint::Blue, Waypoint::Green, Waypoint::Yellow, Waypoint::Orange] {
-            let i = target.loop_index() as usize;
+        for target in [
+            Waypoint::Red,
+            Waypoint::Violet,
+            Waypoint::Blue,
+            Waypoint::Green,
+            Waypoint::Yellow,
+            Waypoint::Orange,
+        ] {
+            let i = target.loop_index().cast_unsigned();
             if colors[i] > 0 {
-                steps += current_waypoint.looping_distance_to(&target) as isize;
+                steps += current_waypoint.looping_distance_to(target);
                 steps += (colors[i] - 1) * 6;
                 current_waypoint = target;
             }
         }
 
-        Some((steps as usize).into())
+        Some(steps.into())
     }
 }
 
