@@ -1,10 +1,14 @@
 use crate::solution::{Solution, SolvedValue};
 
-fn is_tree_in_map(map: &[Vec<bool>], pos: (usize, usize)) -> bool {
-    map.get(pos.0)
-        .and_then(|line| line.get(pos.1))
-        .copied()
-        .unwrap_or(false)
+fn is_tree_in_map(map: &[Vec<bool>], pos: (isize, isize)) -> bool {
+    if pos.0 < 0
+        || pos.1 < 0
+        || pos.0 >= map.len().cast_signed()
+        || pos.1 >= map[0].len().cast_signed()
+    {
+        return false;
+    }
+    map[pos.0.cast_unsigned()][pos.1.cast_unsigned()]
 }
 
 pub struct Day;
@@ -32,9 +36,7 @@ impl Solution for Day {
             for (index, &col) in line.iter().enumerate() {
                 for cmp_col in &line[index + 1..] {
                     let size = cmp_col - col;
-                    if is_tree_in_map(&map, (row + size, col))
-                        && is_tree_in_map(&map, (row + size, *cmp_col))
-                    {
+                    if row + size < map.len() && map[row + size][col] && map[row + size][*cmp_col] {
                         squares += 1;
                     }
                 }
@@ -45,34 +47,36 @@ impl Solution for Day {
     }
 
     fn part2(&self, input: &str) -> Option<SolvedValue> {
+        let mut trees = Vec::new();
         let mut map: Vec<Vec<bool>> = input
             .lines()
-            .map(|line| line.chars().map(|c| c == '#').collect())
-            .collect();
-
-        let trees: Vec<(isize, isize)> = map
-            .iter()
             .enumerate()
-            .flat_map(|(row, line)| {
-                line.iter().enumerate().filter_map(move |(col, is_tree)| {
-                    is_tree.then_some((row.cast_signed(), col.cast_signed()))
-                })
+            .map(|(row, line)| {
+                line.chars()
+                    .enumerate()
+                    .map(|(col, c)| {
+                        if c == '#' {
+                            trees.push((row.cast_signed(), col.cast_signed()));
+                            true
+                        } else {
+                            false
+                        }
+                    })
+                    .collect()
             })
             .collect();
 
         let mut squares = 0;
 
         for (index, corner1) in trees.iter().enumerate() {
-
             for corner2 in &trees[index + 1..] {
-                let (compare_row, compare_col) = *corner2;
-                let diff = (compare_row - corner1.0, compare_col - corner1.1);
+                let diff = (corner2.0 - corner1.0, corner2.1 - corner1.1);
 
-                let corner3 = (compare_row + diff.1, compare_col - diff.0);
+                let corner3 = (corner2.0 + diff.1, corner2.1 - diff.0);
                 let corner4 = (corner1.0 + diff.1, corner1.1 - diff.0);
 
-                if is_tree_in_map(&map, (corner3.0.cast_unsigned(), corner3.1.cast_unsigned()))
-                    && is_tree_in_map(&map, (corner4.0.cast_unsigned(), corner4.1.cast_unsigned()))
+                if is_tree_in_map(&map, corner3)
+                    && is_tree_in_map(&map, corner4)
                 {
                     squares += 1;
                 }
