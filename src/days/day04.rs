@@ -19,8 +19,8 @@ fn find_barcode_instructions(barcode: &[Color]) -> Vec<Color> {
         .iter()
         .enumerate()
         .find_map(|(len, _)| {
-            (0..len)
-                .map(|i| barcode_at_every_nth_char(barcode, len, i))
+            (0..=len)
+                .map(|i| barcode_at_every_nth_char(barcode, len + 1, i))
                 .collect()
         })
         .unwrap_or_else(|| barcode.to_vec())

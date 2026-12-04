@@ -70,6 +70,9 @@ impl Solution for Day {
 
         for (index, corner1) in trees.iter().enumerate() {
             for corner2 in &trees[index + 1..] {
+                if corner2.1 < corner1.1 {
+                    continue;
+                }
                 let diff = (corner2.0 - corner1.0, corner2.1 - corner1.1);
 
                 let corner3 = (corner2.0 + diff.1, corner2.1 - diff.0);
