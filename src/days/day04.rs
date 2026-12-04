@@ -1,40 +1,29 @@
 use crate::solution::{Solution, SolvedValue};
 
 fn barcode_at_every_nth_char(barcode: &[Color], n: usize, i: usize) -> Option<Color> {
-    // println!("Checking every {}th character of {:?}", n, barcode);
-    let mut result: Option<Color> = None;
     barcode
         .iter()
         .skip(i)
         .step_by(n)
-        .try_for_each(|&color| {
-            // println!("Checking color {:?} at program length {} offset {}", color, n, i);
-            match (result, color) {
-                (None, new) => result = Some(new),
-                (Some(Color::Any), _) => result = Some(color),
-                (Some(_), Color::Any) => {},
-                (Some(existing), new) if existing == new => result = Some(existing),
-                _ => return Err(()),
-            }
-            Ok(())
+        .try_fold(Color::Any, |acc, &color| match (acc, color) {
+            (Color::Any, new) => Ok(new),
+            (existing, Color::Any) => Ok(existing),
+            (existing, new) if existing == new => Ok(existing),
+            _ => Err(()),
         })
-        .ok()?;
-    result
+        .ok()
 }
 
 fn find_barcode_instructions(barcode: &[Color]) -> Vec<Color> {
-    'programlength: for len in 1..barcode.len() {
-        let mut program = vec![Color::Any; len];
-        for i in 0..len {
-            if let Some(res) = barcode_at_every_nth_char(barcode, len, i) {
-                program[i] = res;
-            } else {
-                continue 'programlength;
-            }
-        }
-        return program;
-    }
-    barcode.to_vec()
+    barcode
+        .iter()
+        .enumerate()
+        .find_map(|(len, _)| {
+            (0..len)
+                .map(|i| barcode_at_every_nth_char(barcode, len, i))
+                .collect()
+        })
+        .unwrap_or_else(|| barcode.to_vec())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,27 +58,32 @@ pub struct Day;
 
 impl Solution for Day {
     fn part1(&self, input: &str) -> Option<SolvedValue> {
-        let total_instructions: usize = input
-            .lines()
-            .map(|line| {
-                line.chars()
-                    .filter_map(|c| Color::try_from(c).ok())
-                    .collect::<Vec<Color>>()
-            })
-            .map(|barcode| find_barcode_instructions(&barcode).len())
-            .sum();
-
-        Some(total_instructions.into())
+        Some(
+            input
+                .lines()
+                .map(|line| {
+                    line.chars()
+                        .filter_map(|c| Color::try_from(c).ok())
+                        .collect::<Vec<Color>>()
+                })
+                .map(|barcode| find_barcode_instructions(&barcode).len())
+                .sum::<usize>()
+                .into(),
+        )
     }
 
     fn part2(&self, input: &str) -> Option<SolvedValue> {
-        let barcode = input
-            .replace('\n', "")
-            .chars()
-            .filter_map(|c| Color::try_from(c).ok())
-            .collect::<Vec<Color>>();
-        let program = find_barcode_instructions(&barcode);
-        Some(program.len().into())
+        Some(
+            find_barcode_instructions(
+                &input
+                    .replace('\n', "")
+                    .chars()
+                    .filter_map(|c| Color::try_from(c).ok())
+                    .collect::<Vec<_>>(),
+            )
+            .len()
+            .into(),
+        )
     }
 }
 
