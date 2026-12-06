@@ -1,4 +1,6 @@
-use std::{collections::HashSet, str::FromStr};
+use std::str::FromStr;
+
+use rustc_hash::FxHashSet;
 
 use crate::solution::{Solution, SolvedValue};
 
@@ -19,11 +21,29 @@ impl Button {
             Self::Multiply(n) => input * n,
             Self::Devide(n) => input / n,
             Self::Backspace => input / 10,
-            Self::Octal => format!("{input:o}").parse().unwrap(),
-            Self::Replace(a, b) => format!("{input}")
-                .replace(&a.to_string(), &b.to_string())
-                .parse()
-                .unwrap(),
+            Self::Octal => {
+                let mut remaining = input;
+                let mut result = 0;
+                let mut multiplier = 1;
+                while remaining > 0 {
+                    let digit = remaining % 8;
+                    result += digit * multiplier;
+                    remaining /= 8;
+                    multiplier *= 10;
+                }
+                result
+            }
+            Self::Replace(a, b) => {
+                let mut result = 0;
+                let mut multiplier = 1;
+                while input >= multiplier {
+                    let digit = (input / multiplier) % 10;
+                    let new_digit = if digit == a { b } else { digit };
+                    result += new_digit * multiplier;
+                    multiplier *= 10;
+                }
+                if a == 0 && input == 0 { b } else { result }
+            }
         }
     }
 }
@@ -53,27 +73,32 @@ fn get_reachables_by_itartions(
     buttons: &[Button],
     start: usize,
     iterations: usize,
-) -> HashSet<usize> {
-    buttons.iter().fold(HashSet::new(), |mut res, button| {
-        let next_start = button.apply(start);
-        res.insert(next_start);
-        if iterations > 1 {
-            res.extend(&get_reachables_by_itartions(
-                buttons,
-                next_start,
-                iterations - 1,
-            ));
-        }
-        res
-    })
+) -> FxHashSet<usize> {
+    buttons
+        .iter()
+        .fold(FxHashSet::default(), |mut res, button| {
+            let next_start = button.apply(start);
+            res.insert(next_start);
+            if iterations > 1 {
+                res.extend(&get_reachables_by_itartions(
+                    buttons,
+                    next_start,
+                    iterations - 1,
+                ));
+            }
+            res
+        })
 }
 
-fn get_reachables_under_10k(buttons: &[Button], start: usize, res: &mut HashSet<usize>) {
-    for button in buttons {
-        let next_start = button.apply(start);
-        if !res.contains(&next_start) && next_start < 10_000 {
-            res.insert(next_start);
-            get_reachables_under_10k(buttons, next_start, res);
+fn get_reachables_under_10k(buttons: &[Button], res: &mut FxHashSet<usize>) {
+    let mut todos = vec![0];
+    while let Some(start) = todos.pop() {
+        for button in buttons {
+            let next_start = button.apply(start);
+            if !res.contains(&next_start) && next_start < 10_000 {
+                res.insert(next_start);
+                todos.push(next_start);
+            }
         }
     }
 }
@@ -95,8 +120,8 @@ impl Solution for Day {
             .split_whitespace()
             .filter_map(|b| Button::from_str(b).ok())
             .collect();
-        let mut reachables = HashSet::new();
-        get_reachables_under_10k(&buttons, 0, &mut reachables);
+        let mut reachables = FxHashSet::default();
+        get_reachables_under_10k(&buttons, &mut reachables);
         Some(reachables.iter().sum::<usize>().into())
     }
 }
