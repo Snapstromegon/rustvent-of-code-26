@@ -36,54 +36,34 @@ impl Solution for Day {
     }
 
     fn part2(&self, input: &str) -> Option<SolvedValue> {
-        let mut trees = Vec::new();
-        let mut trees_by_row = Vec::new();
-        let map: Vec<Vec<bool>> = input
-            .lines()
-            .enumerate()
-            .map(|(row, line)| {
-                trees_by_row.push(0);
-                line.chars()
-                    .enumerate()
-                    .map(|(col, c)| {
-                        if c == '#' {
-                            trees.push((row, col));
-                            trees_by_row[row] = trees.len();
-                            true
-                        } else {
-                            false
-                        }
-                    })
-                    .collect()
-            })
-            .collect();
-
-        let mut squares = 0;
-
-        for (index, corner1) in trees.iter().enumerate() {
-            for corner2 in &trees[index + 1
-                ..(trees_by_row[(corner1.0 + corner1.1).min(trees_by_row.len() - 1)]
-                    .min(trees.len()))]
-            {
-                let diff = (
-                    corner2.0.wrapping_sub(corner1.0),
-                    corner2.1.wrapping_sub(corner1.1),
-                );
-
-                let corner3 = (
-                    corner2.0.wrapping_add(diff.1),
-                    corner2.1.wrapping_sub(diff.0),
-                );
-                let corner4 = (
-                    corner1.0.wrapping_add(diff.1),
-                    corner1.1.wrapping_sub(diff.0),
-                );
-                if corner2.1 <= corner1.1 || corner3.0 >= map.len() {
-                    continue;
+        let mut lines = input.lines();
+        let w = lines.next()?.len();
+        let h = lines.count() + 1;
+        let mut grid = vec![false; h * w];
+        let mut trees: Vec<(usize, usize)> = Vec::new();
+        // idx[y*(w+1)+x] = index of first tree at or after (x, y) in reading order
+        let mut idx = vec![0usize; h * (w + 1)];
+        for (y, line) in input.lines().enumerate() {
+            for (x, c) in line.bytes().enumerate() {
+                idx[y * (w + 1) + x] = trees.len();
+                if c == b'#' {
+                    grid[y * w + x] = true;
+                    trees.push((x, y));
                 }
-
-                squares +=
-                    usize::from(map[corner3.0][corner3.1]) * usize::from(map[corner4.0][corner4.1]);
+            }
+            idx[y * (w + 1) + w] = trees.len();
+        }
+        let mut squares = 0;
+        for &(x1, y1) in &trees {
+            for y2 in y1..(y1 + 1 + x1).min(h) {
+                let from = idx[y2 * (w + 1) + x1 + 1];
+                let to = idx[y2 * (w + 1) + (x1 + h - y2).min(w)];
+                for &(x2, _) in &trees[from..to] {
+                    let dx = x2 - x1;
+                    let dy = y2 - y1;
+                    squares += usize::from(grid[(y2 + dx) * w + x2 - dy])
+                        & usize::from(grid[(y1 + dx) * w + x1 - dy]);
+                }
             }
         }
         Some(squares.into())
