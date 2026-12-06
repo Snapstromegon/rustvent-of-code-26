@@ -1,16 +1,5 @@
 use crate::solution::{Solution, SolvedValue};
 
-fn is_tree_in_map(map: &[Vec<bool>], pos: (isize, isize)) -> bool {
-    if pos.0 < 0
-        || pos.1 < 0
-        || pos.0 >= map.len().cast_signed()
-        || pos.1 >= map[0].len().cast_signed()
-    {
-        return false;
-    }
-    map[pos.0.cast_unsigned()][pos.1.cast_unsigned()]
-}
-
 pub struct Day;
 
 impl Solution for Day {
@@ -48,15 +37,18 @@ impl Solution for Day {
 
     fn part2(&self, input: &str) -> Option<SolvedValue> {
         let mut trees = Vec::new();
-        let mut map: Vec<Vec<bool>> = input
+        let mut trees_by_row = Vec::new();
+        let map: Vec<Vec<bool>> = input
             .lines()
             .enumerate()
             .map(|(row, line)| {
+                trees_by_row.push(0);
                 line.chars()
                     .enumerate()
                     .map(|(col, c)| {
                         if c == '#' {
-                            trees.push((row.cast_signed(), col.cast_signed()));
+                            trees.push((row, col));
+                            trees_by_row[row] = trees.len();
                             true
                         } else {
                             false
@@ -69,22 +61,30 @@ impl Solution for Day {
         let mut squares = 0;
 
         for (index, corner1) in trees.iter().enumerate() {
-            for corner2 in &trees[index + 1..] {
-                if corner2.1 < corner1.1 {
+            for corner2 in &trees[index + 1
+                ..(trees_by_row[(corner1.0 + corner1.1).min(trees_by_row.len() - 1)]
+                    .min(trees.len()))]
+            {
+                let diff = (
+                    corner2.0.wrapping_sub(corner1.0),
+                    corner2.1.wrapping_sub(corner1.1),
+                );
+
+                let corner3 = (
+                    corner2.0.wrapping_add(diff.1),
+                    corner2.1.wrapping_sub(diff.0),
+                );
+                let corner4 = (
+                    corner1.0.wrapping_add(diff.1),
+                    corner1.1.wrapping_sub(diff.0),
+                );
+                if corner2.1 <= corner1.1 || corner3.0 >= map.len() {
                     continue;
                 }
-                let diff = (corner2.0 - corner1.0, corner2.1 - corner1.1);
 
-                let corner3 = (corner2.0 + diff.1, corner2.1 - diff.0);
-                let corner4 = (corner1.0 + diff.1, corner1.1 - diff.0);
-
-                if is_tree_in_map(&map, corner3)
-                    && is_tree_in_map(&map, corner4)
-                {
-                    squares += 1;
-                }
+                squares +=
+                    usize::from(map[corner3.0][corner3.1]) * usize::from(map[corner4.0][corner4.1]);
             }
-            map[corner1.0.cast_unsigned()][corner1.1.cast_unsigned()] = false;
         }
         Some(squares.into())
     }
