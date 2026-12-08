@@ -8,6 +8,7 @@ pub mod day04;
 pub mod day05;
 pub mod day06;
 pub mod day07;
+pub mod day08;
 
 #[must_use]
 pub fn get_day(day: usize) -> Option<Box<dyn Solution>> {
@@ -20,6 +21,7 @@ pub fn get_day(day: usize) -> Option<Box<dyn Solution>> {
       5 => Some(Box::new(day05::Day)),
       6 => Some(Box::new(day06::Day)),
       7 => Some(Box::new(day07::Day)),
+      8 => Some(Box::new(day08::Day)),
       _ => None,
   }
 }
