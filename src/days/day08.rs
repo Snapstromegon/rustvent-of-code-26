@@ -20,7 +20,7 @@ impl Solution for Day {
         let length: usize = lines[2].split_once(": ").unwrap().1.parse().unwrap();
         Some(
             ((start - 1)..(start + length - 1))
-                .map(|i| character_at_pos(&seed, i))
+                .map(|i| character_at_pos(seed, i))
                 .collect::<String>()
                 .into(),
         )
@@ -31,10 +31,10 @@ impl Solution for Day {
         let seed = lines[0].split_once(": ").unwrap().1;
         let mut start: usize = lines[1].split_once(": ").unwrap().1.parse().unwrap();
         let length: usize = lines[2].split_once(": ").unwrap().1.parse().unwrap();
-        start += 100000000000000;
+        start += 100_000_000_000_000;
         Some(
             ((start - 1)..(start + length - 1))
-                .map(|i| character_at_pos(&seed, i))
+                .map(|i| character_at_pos(seed, i))
                 .collect::<String>()
                 .into(),
         )
