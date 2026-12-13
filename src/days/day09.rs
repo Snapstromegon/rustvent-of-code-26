@@ -1,4 +1,5 @@
 use std::{
+    collections::VecDeque,
     fmt::{Display, Write},
     str::FromStr,
 };
@@ -175,18 +176,29 @@ impl Mainboard {
     }
 
     fn fill_board(&mut self) {
-        let mut changed = true;
-        while changed {
-            changed = false;
-            let found_cable = self.0.iter().enumerate().find_map(|(row, cols)| {
-                cols.iter().enumerate().find_map(|(col, &cable)| {
-                    self.deduce_position(cable, (row, col))
-                        .map(|c| (c, row, col))
-                })
-            });
-            if let Some((cable, row, col)) = found_cable {
-                changed = true;
+        let mut todo = VecDeque::from_iter(
+            self.0
+                .iter()
+                .enumerate()
+                .flat_map(|(row, cols)| cols.iter().enumerate().map(move |(col, _)| (row, col))),
+        );
+
+        while let Some((row, col)) = todo.pop_front() {
+            let deduced = self.deduce_position(self.0[row][col], (row, col));
+            if let Some(cable) = deduced {
                 self.0[row][col] = cable;
+                if row < self.0.len() - 1 {
+                    todo.push_back((row + 1, col));
+                }
+                if row > 0 {
+                    todo.push_back((row - 1, col));
+                }
+                if col < self.0[0].len() - 1 {
+                    todo.push_back((row, col + 1));
+                }
+                if col > 0 {
+                    todo.push_back((row, col - 1));
+                }
             }
         }
     }
@@ -248,7 +260,7 @@ mod tests {
     #[test]
     fn test_part1_challenge() {
         let input = read_input(DAY, false, 1).unwrap();
-        assert_eq!(Day.part1(&input), None);
+        assert_eq!(Day.part1(&input), Some(7_987_168_531.into()));
     }
 
     #[test]
